@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mission: Conquer Africa | 决战非洲</title>
+    <style>
+        :root {
+            /* 基础深色调 */
+            --bg-deep: #020617;
+            --accent-blue: #38bdf8;
+            --accent-gold: #fbbf24;
+            --accent-purple: #a855f7;
+            --text-main: #ffffff;
+            --text-sub: #94a3b8;
+            --glass-border: 1px solid rgba(255, 255, 255, 0.1);
+            
+            /* 状态色 - 使用高饱和度颜色 */
+            --color-good: #22c55e;  /* 鲜绿 */
+            --color-bad: #ef4444;   /* 鲜红 */
+            --color-avg: #eab308;   /* 亮黄 */
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: #000;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        .phone-frame {
+            width: 100%;
+            max-width: 430px;
+            height: 100%;
+            max-height: 900px;
+            background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 0 60px rgba(56, 189, 248, 0.2);
+        }
+
+        @media (min-width: 480px) {
+            .phone-frame { border-radius: 36px; border: 6px solid #334155; }
+        }
+
+        .hud-header {
+            padding: 15px 20px;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 20;
+        }
+
+        .hud-group { display: flex; flex-direction: column; }
+        .hud-label { font-size: 10px; color: var(--text-sub); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px;}
+        .hud-value { font-size: 18px; font-weight: 800; font-family: 'Courier New', monospace; }
+        
+        #uiMoney { color: var(--accent-blue); text-shadow: 0 0 8px rgba(56,189,248,0.4); }
+        #uiShare { color: var(--accent-gold); text-shadow: 0 0 8px rgba(251,191,36,0.4); }
+
+        .year-pill {
+            background: var(--accent-purple);
+            padding: 4px 10px; border-radius: 4px;
+            font-size: 13px; font-weight: bold;
+            box-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
+        }
+
+        .game-viewport {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding-bottom: 80px;
+        }
+        .game-viewport::-webkit-scrollbar { display: none; }
+
+        /* 返回按钮 */
+        .btn-back {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--text-sub);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s;
+            margin-bottom: 5px;
+        }
+        .btn-back:hover { background: rgba(255, 255, 255, 0.2); color: white; }
+        .btn-back:active { transform: scale(0.95); }
+
+        .msg-bubble {
+            background: rgba(30, 41, 59, 0.6);
+            border: var(--glass-border);
+            padding: 15px;
+            border-radius: 12px;
+            border-left: 3px solid var(--accent-purple);
+            animation: slideIn 0.4s ease-out;
+        }
+        .role-title { font-size: 12px; color: var(--accent-purple); font-weight: bold; margin-bottom: 5px; text-transform: uppercase; }
+        .msg-en { font-size: 15px; line-height: 1.4; color: white; margin-bottom: 6px; }
+        .msg-cn { font-size: 13px; color: var(--text-sub); }
+
+        .option-group { display: flex; flex-direction: column; gap: 10px; margin-top: 5px; }
+        .option-card {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: var(--glass-border);
+            border-radius: 10px;
+            padding: 16px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+            animation: fadeInUp 0.4s backwards;
+        }
+        .option-card:hover { border-color: var(--accent-blue); background: #1e293b; }
+        .option-card:active { transform: scale(0.98); background: #0f172a; }
+
+        .opt-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .opt-title { font-size: 15px; font-weight: bold; color: white; }
+        .opt-tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); font-weight: bold; }
+        .opt-desc { font-size: 12px; color: var(--text-sub); line-height: 1.3; }
+
+        .option-card:nth-child(2) { animation-delay: 0.1s; }
+        .option-card:nth-child(3) { animation-delay: 0.2s; }
+        .option-card:nth-child(4) { animation-delay: 0.3s; }
+
+        .feedback-sheet {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            background: #1e293b;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            border-top-left-radius: 20px; border-top-right-radius: 20px;
+            padding: 25px;
+            z-index: 50;
+            transform: translateY(110%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 -10px 50px rgba(0,0,0,0.8);
+        }
+        .sheet-show { transform: translateY(0); }
+        
+        .fb-icon { font-size: 50px; margin-bottom: 10px; display: block; text-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .fb-title { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+        .fb-desc { font-size: 15px; color: #cbd5e1; line-height: 1.5; margin-bottom: 25px; }
+        
+        .btn-main {
+            width: 100%; padding: 15px; border: none; border-radius: 12px;
+            font-size: 18px; font-weight: bold; cursor: pointer; color: #0f172a;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+        }
+        .btn-main:active { transform: scale(0.96); }
+
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(2, 6, 23, 0.95);
+            z-index: 100;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+            padding: 30px;
+        }
+        
+        .hidden { display: none !important; }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake { 0%, 100% {transform:translateX(0);} 20% {transform:translateX(-8px);} 80% {transform:translateX(8px);} }
+        @keyframes slideIn { from {opacity:0; transform:translateX(-20px);} to {opacity:1; transform:translateX(0);} }
+        @keyframes fadeInUp { from {opacity:0; transform:translateY(15px);} to {opacity:1; transform:translateY(0);} }
+        
+        #canvas { position: absolute; top:0; left:0; width:100%; height:100%; pointer-events: none; z-index: 99; }
+    </style>
+</head>
+<body>
+
+<div class="phone-frame" id="frame">
+    <canvas id="canvas"></canvas>
+
+    <!-- HUD -->
+    <div class="hud-header">
+        <div class="hud-group">
+            <span class="hud-label">Capital</span>
+            <span class="hud-value" id="uiMoney">$10M</span>
+        </div>
+        <div class="year-pill" id="uiYear">2006</div>
+        <div class="hud-group" style="align-items: flex-end;">
+            <span class="hud-label">Share</span>
+            <span class="hud-value" id="uiShare">0%</span>
+        </div>
+    </div>
+
+    <!-- Game View -->
+    <div class="game-viewport" id="gameView"></div>
+
+    <!-- Start Screen -->
+    <div class="overlay" id="startScreen">
+        <div style="font-size: 60px; margin-bottom: 20px; animation: fadeInUp 1s infinite alternate;">🌍</div>
+        <h1 style="font-size: 28px; color: var(--accent-blue); margin-bottom: 10px;">MISSION:<br>CONQUER AFRICA</h1>
+        <p style="color: var(--text-sub); font-size: 14px; margin-bottom: 40px;">Can you beat Global Giants with Local Strategy?</p>
+        <button class="btn-main" style="background: var(--accent-blue);" onclick="startGame()">START SIMULATION</button>
+    </div>
+
+    <!-- Feedback Sheet -->
+    <div class="feedback-sheet" id="fbSheet">
+        <span class="fb-icon" id="fbIcon">⚖️</span>
+        <div class="fb-title" id="fbTitle">Result</div>
+        <div class="fb-desc" id="fbMsg">Message</div>
+        <button class="btn-main" id="fbBtn" onclick="nextLevel()">CONTINUE</button>
+    </div>
+
+    <!-- End Screen -->
+    <div class="overlay hidden" id="endScreen" style="opacity:0; transition: opacity 1s;">
+        <div style="font-size: 70px; margin-bottom: 20px;" id="endIcon">🏆</div>
+        <h1 id="endTitle" style="font-size: 32px; margin-bottom: 10px;">GAME OVER</h1>
+        <div id="endDesc" style="color: #cbd5e1; line-height: 1.6; margin-bottom: 30px; max-width: 300px;">...</div>
+        <button class="btn-main" style="background: white;" onclick="location.reload()">REPLAY</button>
+    </div>
+
+</div>
+
+<script>
+    // --- 游戏数据 ---
+    // 选项已手动打乱顺序
+    const levels = [
+        {
+            year: "2006",
+            role: "Market Analyst",
+            en: "We are entering Nigeria. Nokia and Samsung dominate here. How do we position our first product?",
+            cn: "我们要进入尼日利亚了。诺基亚和三星是这里的霸主，我们的第一款产品怎么定位？",
+            options: [
+                {
+                    tag: "Option A", title: "Premium Killer (做高端)", 
+                    desc: "Spec-for-spec match with Samsung, sell at $300.",
+                    effect: { m: -10, s: 0 },
+                    res: { type: "fail", title: "Bankrupt! 破产", msg: "Locals earn $50/month. No one bought your expensive phone." }
+                },
+                {
+                    tag: "Option B", title: "Glocalization (本地化)", 
+                    desc: "Durable, Loud Speaker, $30 price point.",
+                    effect: { m: 1, s: 12 },
+                    res: { type: "good", title: "Perfect Entry! 完美切入", msg: "You captured the 'Bottom of the Pyramid'. Sales are rising!" }
+                },
+                {
+                    tag: "Option C", title: "Marketing First (先砸广告)", 
+                    desc: "Spend all capital on TV ads before launching.",
+                    effect: { m: -8, s: 2 },
+                    res: { type: "bad", title: "Cash Burn 资金枯竭", msg: "People saw the ads but couldn't find the phones. Huge waste." }
+                },
+                {
+                    tag: "Option D", title: "Dump Inventory (倾销库存)", 
+                    desc: "Sell unsold Chinese inventory for $20.",
+                    effect: { m: 2, s: 5 },
+                    res: { type: "bad", title: "Reputation Ruined 口碑崩塌", msg: "Sales were okay, but the poor quality destroyed our brand image." }
+                }
+            ]
+        },
+        {
+            year: "2008",
+            role: "Product Manager",
+            en: "Users carry 3 SIM cards to save money. Also, electricity is scarce.",
+            cn: "用户为了省钱带3张SIM卡，而且经常停电。痛点很明显。",
+            options: [
+                {
+                    tag: "Option A", title: "Slim & Stylish (轻薄时尚)", 
+                    desc: "Follow Apple's design. 1 SIM slot.",
+                    effect: { m: 0, s: -5 },
+                    res: { type: "bad", title: "Disconnect 甚至没人看", msg: "Locals need practicality, not fashion. They ignored you." }
+                },
+                {
+                    tag: "Option B", title: "The Monster (四卡怪兽)", 
+                    desc: "Thick brick. 4 SIM slots. 30-day battery.",
+                    effect: { m: 4, s: 20 },
+                    res: { type: "good", title: "Legendary! 封神", msg: "It's ugly but useful! It became the most popular phone in Africa." }
+                },
+                {
+                    tag: "Option C", title: "Solar Power (太阳能)", 
+                    desc: "Add solar charging panel.",
+                    effect: { m: -5, s: 2 },
+                    res: { type: "bad", title: "Too Costly 成本太高", msg: "Great idea, but technology is too expensive right now." }
+                },
+                {
+                    tag: "Option D", title: "Dual SIM (双卡双待)", 
+                    desc: "Standard battery, 2 SIM slots.",
+                    effect: { m: 2, s: 5 },
+                    res: { type: "avg", title: "Mediocre 平平无奇", msg: "It's okay, but competitors are doing the same." }
+                }
+            ]
+        },
+        {
+            year: "2010",
+            role: "R&D Director",
+            en: "Dark skin selfies are blurry and underexposed at night. Users are unhappy.",
+            cn: "黑人用户晚上自拍看不清脸，是一团黑。怎么解决？",
+            options: [
+                {
+                    tag: "Option A", title: "Hardware Upgrade (堆硬件)", 
+                    desc: "Buy expensive Sony sensors ($30+ cost).",
+                    effect: { m: -6, s: 2 },
+                    res: { type: "bad", title: "Margin Killer 利润杀手", msg: "Too expensive. And standard sensors still don't optimize for dark skin." }
+                },
+                {
+                    tag: "Option B", title: "Beauty Filter (强力美白)", 
+                    desc: "Make skin look white/lighter.",
+                    effect: { m: 0, s: -8 },
+                    res: { type: "bad", title: "Offensive! 冒犯", msg: "Users are proud of their skin! They don't want to look white." }
+                },
+                {
+                    tag: "Option C", title: "Dark Skin AI (美黑算法)", 
+                    desc: "Calibrate exposure for eyes & teeth.",
+                    effect: { m: 2, s: 18 },
+                    res: { type: "good", title: "Viral Hit! 口碑爆棚", msg: "TECNO becomes the 'Most Understanding' brand in Africa." }
+                },
+                {
+                    tag: "Option D", title: "Big Flash (加闪光灯)", 
+                    desc: "Add a huge front flash light.",
+                    effect: { m: -1, s: 5 },
+                    res: { type: "avg", title: "It works... sort of", msg: "Better than nothing, but it blinds the eyes." }
+                }
+            ]
+        },
+        {
+            year: "2012",
+            role: "CMO",
+            en: "Samsung is running TV ads. How do we spend our limited marketing budget?",
+            cn: "三星在投电视广告，我们预算有限，怎么做营销？",
+            options: [
+                {
+                    tag: "Option A", title: "TV Battle (硬刚电视)", 
+                    desc: "Buy prime time TV slots.",
+                    effect: { m: -5, s: 2 },
+                    res: { type: "bad", title: "Low ROI 效率低下", msg: "Many users don't have electricity for TV." }
+                },
+                {
+                    tag: "Option B", title: "Wall Paint (刷墙运动)", 
+                    desc: "Paint every village wall BLUE.",
+                    effect: { m: -1, s: 15 },
+                    res: { type: "good", title: "Blue Storm 蓝色风暴", msg: "Cheap & Effective! Everyone knows TECNO now." }
+                },
+                {
+                    tag: "Option C", title: "E-commerce (做电商)", 
+                    desc: "Sell only online to save cost.",
+                    effect: { m: -2, s: 0 },
+                    res: { type: "bad", title: "Too Early 过早", msg: "Internet penetration is too low in 2012." }
+                }
+            ]
+        },
+        {
+            year: "2014",
+            role: "Strategy VP",
+            en: "Import taxes just hiked. Margins are dying. What's the supply chain move?",
+            cn: "进口税暴涨，利润要没了。供应链怎么调整？",
+            options: [
+                {
+                    tag: "Option A", title: "Smuggling (走私)", 
+                    desc: "Avoid tax illegally.",
+                    effect: { m: 0, s: 0 },
+                    res: { type: "fail", title: "Arrested! 被捕", msg: "You were caught smuggling. The company is shut down." }
+                },
+                {
+                    tag: "Option B", title: "Absorb Cost (自己扛)", 
+                    desc: "Pay tax, reduce profit.",
+                    effect: { m: -4, s: -2 },
+                    res: { type: "bad", title: "Bleeding Money 持续失血", msg: "Sustainable? No. Investors are angry." }
+                },
+                {
+                    tag: "Option C", title: "Local Factory (本地建厂)", 
+                    desc: "Assemble in Ethiopia (CKD).",
+                    effect: { m: 4, s: 10 },
+                    res: { type: "good", title: "Win-Win 政商双赢", msg: "Government loves 'Made in Ethiopia'. You got tax breaks!" }
+                }
+            ]
+        }
+    ];
+
+    // --- 游戏逻辑 ---
+    let curLvl = 0;
+    let money = 10;
+    let share = 0;
+    let historyStack = [];
+    
+    const ui = {
+        view: document.getElementById('gameView'),
+        money: document.getElementById('uiMoney'),
+        share: document.getElementById('uiShare'),
+        year: document.getElementById('uiYear'),
+        sheet: document.getElementById('fbSheet'),
+        frame: document.getElementById('frame')
+    };
+
+    function startGame() {
+        historyStack = [];
+        document.getElementById('startScreen').classList.add('hidden');
+        loadLevel();
+    }
+
+    function loadLevel() {
+        if(curLvl >= levels.length) {
+            endGame();
+            return;
+        }
+
+        const data = levels[curLvl];
+        ui.year.innerText = data.year;
+        ui.view.innerHTML = '';
+
+        if(curLvl > 0) {
+            const backBtn = document.createElement('div');
+            backBtn.className = 'btn-back';
+            backBtn.innerHTML = '⬅ Back / 撤回';
+            backBtn.onclick = goBack;
+            ui.view.appendChild(backBtn);
+        }
+
+        const bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+        bubble.innerHTML = `
+            <div class="role-title">${data.role}</div>
+            <div class="msg-en"><strong>${data.en}</strong></div>
+            <div class="msg-cn">${data.cn}</div>
+        `;
+        ui.view.appendChild(bubble);
+
+        const optGroup = document.createElement('div');
+        optGroup.className = 'option-group';
+        
+        data.options.forEach((opt, index) => {
+            const card = document.createElement('div');
+            card.className = 'option-card';
+            card.innerHTML = `
+                <div class="opt-header">
+                    <span class="opt-title">${opt.title}</span>
+                    <span class="opt-tag">${opt.tag}</span>
+                </div>
+                <div class="opt-desc">${opt.desc}</div>
+            `;
+            card.onclick = () => selectOption(opt);
+            optGroup.appendChild(card);
+        });
+        ui.view.appendChild(optGroup);
+    }
+
+    function selectOption(opt) {
+        historyStack.push({
+            level: curLvl,
+            money: money,
+            share: share
+        });
+
+        money += opt.effect.m;
+        share = Math.max(0, Math.min(100, share + opt.effect.s));
+        updateUI();
+
+        // 颜色逻辑修复
+        const sheet = ui.sheet;
+        const btn = document.getElementById('fbBtn');
+        const icon = document.getElementById('fbIcon');
+        const title = document.getElementById('fbTitle');
+        const msg = document.getElementById('fbMsg');
+        
+        ui.frame.classList.remove('shake');
+        
+        // 根据结果类型强制设置颜色
+        let activeColor = "";
+        let btnTextColor = "#020617"; // 默认黑色文字
+        
+        if(opt.res.type === 'good') {
+            activeColor = "var(--color-good)";
+            icon.innerText = "🌟";
+            triggerConfetti(100);
+        } else if (opt.res.type === 'fail') {
+            activeColor = "var(--color-bad)";
+            btnTextColor = "#ffffff"; // 红色背景配白字
+            icon.innerText = "💀";
+            ui.frame.classList.add('shake');
+        } else if (opt.res.type === 'bad') {
+            activeColor = "var(--color-bad)";
+            btnTextColor = "#ffffff";
+            icon.innerText = "📉";
+            ui.frame.classList.add('shake');
+        } else {
+            activeColor = "var(--color-avg)";
+            icon.innerText = "😐";
+        }
+
+        // 应用颜色
+        title.style.color = activeColor;
+        icon.style.color = activeColor;
+        btn.style.background = activeColor;
+        btn.style.color = btnTextColor;
+
+        title.innerText = opt.res.title;
+        msg.innerText = opt.res.msg;
+        sheet.classList.add('sheet-show');
+
+        btn.onclick = () => {
+            sheet.classList.remove('sheet-show');
+            if (opt.res.type === 'fail' || money <= 0) {
+                setTimeout(() => endGame(true), 300);
+            } else {
+                curLvl++;
+                setTimeout(loadLevel, 300);
+            }
+        };
+    }
+
+    function goBack() {
+        if(historyStack.length > 0) {
+            const prevState = historyStack.pop();
+            curLvl = prevState.level;
+            money = prevState.money;
+            share = prevState.share;
+            updateUI();
+            loadLevel();
+        }
+    }
+
+    function updateUI() {
+        ui.money.innerText = `$${money}M`;
+        ui.share.innerText = `${share}%`;
+    }
+
+    function endGame(isFail = false) {
+        const endScreen = document.getElementById('endScreen');
+        endScreen.classList.remove('hidden');
+        void endScreen.offsetWidth; 
+        endScreen.style.opacity = '1';
+        
+        const icon = document.getElementById('endIcon');
+        const title = document.getElementById('endTitle');
+        const desc = document.getElementById('endDesc');
+
+        if(isFail) {
+            icon.innerText = "💸";
+            title.innerText = "GAME OVER";
+            title.style.color = "var(--color-bad)";
+            desc.innerText = "Your strategy collapsed. Try again!";
+        } else {
+            if(share >= 40) {
+                icon.innerText = "👑";
+                title.innerText = "KING OF AFRICA";
+                title.style.color = "var(--accent-gold)";
+                desc.innerText = `You captured ${share}% market share! You are the master of Globalization & Localization.`;
+                triggerConfetti(5000);
+            } else {
+                icon.innerText = "👔";
+                title.innerText = "SURVIVOR";
+                title.style.color = "white";
+                desc.innerText = `You finished with ${share}% share. Good, but not great.`;
+            }
+        }
+    }
+
+    // --- Confetti Effect ---
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resizeCanvas() {
+        canvas.width = ui.frame.offsetWidth;
+        canvas.height = ui.frame.offsetHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function triggerConfetti(amount) {
+        const colors = ['#38bdf8', '#fbbf24', '#34d399', '#a855f7'];
+        for(let i=0; i<amount; i++) {
+            particles.push({
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                vx: (Math.random() - 0.5) * 12,
+                vy: (Math.random() - 0.5) * 12 - 5,
+                life: 100,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                size: Math.random() * 5 + 2
+            });
+        }
+        animateParticles();
+    }
+
+    function animateParticles() {
+        if(particles.length === 0) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for(let i=0; i<particles.length; i++) {
+            let p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.3; 
+            p.life--;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, p.size, p.size);
+            if(p.life <= 0) { particles.splice(i, 1); i--; }
+        }
+        requestAnimationFrame(animateParticles);
+    }
+</script>
+</body>
+</html>
